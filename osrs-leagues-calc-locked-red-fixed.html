@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSRS Leagues VI XP Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root {
+  --bg:        #0e0c08;
+  --surface:   #1a1710;
+  --surface2:  #252018;
+  --border:    #3d3520;
+  --border2:   #5a4e2e;
+  --gold:      #c9a84c;
+  --gold2:     #f0d070;
+  --gold3:     #7a5f20;
+  --text:      #e8dfc0;
+  --muted:     #8a7e60;
+  --red:       #c24040;
+  --green:     #5a9e5a;
+  --highlight: rgba(201,168,76,0.12);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Crimson Pro', Georgia, serif;
+  font-size: 16px;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(201,168,76,0.06) 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c9a84c' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ── Layout ── */
+.page { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+.header { text-align: center; margin-bottom: 2.5rem; }
+
+.header h1 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  color: var(--gold2);
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 40px rgba(201,168,76,0.4);
+  margin-bottom: 0.3rem;
+}
+
+.header p { color: var(--muted); font-size: 0.95rem; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* ── Panel ── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+}
+
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(201,168,76,0.1);
+  pointer-events: none;
+}
+
+.panel-title {
+  font-family: 'Cinzel', serif;
+  font-size: 0.8rem;
+  color: var(--gold);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── Tier selector ── */
+.tier-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 600px) { .tier-grid { grid-template-columns: repeat(4, 1fr); } }
+
+.tier-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.7rem 0.3rem 0.5rem;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  color: var(--text);
+  font-family: 'Crimson Pro', serif;
+}
+
+.tier-btn:hover { border-color: var(--gold3); background: rgba(201,168,76,0.06); }
+
+.tier-btn.active {
+  border-color: var(--gold);
+  background: var(--highlight);
+  box-shadow: 0 0 12px rgba(201,168,76,0.2);
+  transform: translateY(-1px);
+}
+
+.tier-btn .tier-num {
+  font-family: 'Cinzel', serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--gold2);
+  display: block;
+  line-height: 1;
+  margin-bottom: 3px;
+}
+
+.tier-btn .tier-pts {
+  font-size: 0.68rem;
+  color: var(--muted);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.tier-btn .tier-mult {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--gold);
+  display: block;
+  background: rgba(201,168,76,0.1);
+  border-radius: 3px;
+  padding: 1px 0;
+}
+
+.tier-btn.active .tier-mult { background: rgba(201,168,76,0.2); }
+
+/* ── Multiplier display ── */
+.mult-display {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.2rem;
+  padding: 0.9rem 1.2rem;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 5px;
+}
+
+.mult-badge {
+  font-family: 'Cinzel', serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--gold2);
+  text-shadow: 0 0 20px rgba(201,168,76,0.5);
+  white-space: nowrap;
+}
+
+.mult-info { flex: 1; }
+
+.mult-info strong { color: var(--gold); font-family: 'Cinzel', serif; font-size: 0.85rem; letter-spacing: 0.08em; display: block; }
+.mult-info span { color: var(--muted); font-size: 0.85rem; }
+
+/* ── Skill grid ── */
+.skill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  gap: 8px;
+}
+
+.skill-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.5rem 0.3rem 0.4rem;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s, transform 0.12s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.skill-btn:hover { border-color: var(--gold3); background: rgba(201,168,76,0.05); transform: translateY(-1px); }
+
+.skill-btn.active {
+  border-color: var(--gold);
+  background: var(--highlight);
+  box-shadow: 0 0 10px rgba(201,168,76,0.2);
+}
+
+.skill-icon {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.skill-name {
+  font-size: 0.62rem;
+  color: var(--muted);
+  line-height: 1.2;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+.skill-btn.active .skill-name { color: var(--gold); }
+
+/* ── Skill detail panel ── */
+.skill-detail { display: none; }
+.skill-detail.visible { display: block; }
+
+.skill-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.skill-detail-icon {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.skill-detail-title {
+  flex: 1;
+}
+
+.skill-detail-title h2 {
+  font-family: 'Cinzel', serif;
+  font-size: 1.3rem;
+  color: var(--gold2);
+}
+
+.skill-detail-title p { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+
+/* ── Inputs row ── */
+.inputs-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 1.25rem;
+}
+
+@media (max-width: 500px) { .inputs-row { grid-template-columns: 1fr 1fr; } }
+
+.input-group label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+
+.input-group input, .input-group select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: 'Crimson Pro', serif;
+  font-size: 1rem;
+  padding: 0.45rem 0.6rem;
+  outline: none;
+  transition: border-color 0.15s;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.input-group input:focus, .input-group select:focus { border-color: var(--gold); }
+
+.input-group select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238a7e60'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 2rem;
+  cursor: pointer;
+}
+
+.input-group select option { background: var(--surface); color: var(--text); }
+
+/* ── Method info ── */
+.method-info {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.6;
+  min-height: 54px;
+}
+
+/* ── Results ── */
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.result-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.85rem 1rem;
+  text-align: center;
+}
+
+.result-card .r-label {
+  font-size: 0.68rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.result-card .r-value {
+  font-family: 'Cinzel', serif;
+  font-size: 1.2rem;
+  color: var(--gold2);
+  display: block;
+  line-height: 1;
+}
+
+.result-card .r-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+  display: block;
+  margin-top: 3px;
+}
+
+/* ── Username lookup ── */
+.lookup-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.lookup-btn-wrap { flex-shrink: 0; }
+
+.lookup-btn-wrap label {
+  display: block;
+  font-size: 0.72rem;
+  margin-bottom: 5px;
+}
+
+#lookupBtn, #lookup2Btn {
+  background: var(--highlight);
+  border: 1px solid var(--gold3);
+  border-radius: 4px;
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  padding: 0.47rem 1.2rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+
+#lookupBtn:hover, #lookup2Btn:hover { background: rgba(201,168,76,0.2); border-color: var(--gold); }
+#lookupBtn:disabled, #lookup2Btn:disabled { opacity: 0.5; cursor: default; }
+
+.lookup-status {
+  font-size: 0.82rem;
+  margin-top: 0.6rem;
+  min-height: 1.2em;
+  transition: color 0.2s;
+}
+.lookup-status.ok    { color: var(--green); }
+.lookup-status.err   { color: var(--red); }
+.lookup-status.busy  { color: var(--muted); }
+
+.lookup-info {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 0.4rem;
+  font-style: italic;
+}
+
+/* Progress bar */
+.lookup-progress {
+  margin-top: 0.75rem;
+  height: 6px;
+  background: rgba(201,168,76,0.12);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.lookup-progress-bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--gold3), var(--gold), var(--gold2));
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 8px rgba(201,168,76,0.5);
+}
+
+.lookup-progress-bar.indeterminate {
+  width: 35%;
+  animation: barSlide 1.2s ease-in-out infinite;
+}
+
+@keyframes barSlide {
+  0%   { transform: translateX(-200%); }
+  100% { transform: translateX(500%); }
+}
+
+.lookup-progress-bar.done {
+  width: 100% !important;
+  animation: none;
+  transition: width 0.2s ease;
+}
+
+.lookup-progress-bar.error {
+  background: linear-gradient(90deg, var(--red), #e06060);
+  box-shadow: 0 0 8px rgba(194,64,64,0.4);
+  animation: none;
+}
+
+/* Skill btn level badge */
+.skill-lvl {
+  font-size: 0.70rem;
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+  display: block;
+  text-align: center;
+}
+
+.skill-lvl.maxed { color: #ffd700; }
+
+.skill-btn.maxed {
+  background: rgba(240,208,112,0.18);
+  border-color: var(--gold2);
+  box-shadow: 0 0 12px rgba(240,208,112,0.25), inset 0 1px 0 rgba(240,208,112,0.18);
+}
+
+.skill-btn.maxed:hover {
+  background: rgba(240,208,112,0.24);
+  border-color: var(--gold2);
+}
+
+
+.placeholder {
+  text-align: center;
+  padding: 2rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+/* ── Compare ── */
+#compareBtn {
+  display: none;
+  margin-top: 0.85rem;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: 'Cinzel', serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  padding: 0.4rem 1rem;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+#compareBtn:hover { border-color: var(--gold3); color: var(--gold); background: var(--highlight); }
+#compareBtn.active { border-color: var(--gold); color: var(--gold); background: var(--highlight); }
+
+#compareSection {
+  display: none;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+#compareSection .panel-title { margin-bottom: 1rem; }
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.compare-table th {
+  font-family: 'Cinzel', serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  padding: 0.4rem 0.6rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.compare-table th.skill-col { text-align: left; }
+
+.compare-table td {
+  padding: 0.35rem 0.6rem;
+  text-align: center;
+  border-bottom: 1px solid rgba(61,53,32,0.5);
+  color: var(--text);
+}
+
+.compare-table td.skill-col {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.compare-table td.skill-col img {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.compare-table tr:last-child td { border-bottom: none; }
+
+.compare-table td.win  { color: var(--gold2); font-weight: 600; }
+.compare-table td.lose { color: var(--muted); }
+.compare-table td.tie  { color: var(--text); }
+
+.compare-p1-name, .compare-p2-name {
+  font-family: 'Cinzel', serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+}
+
+.compare-p1-name { color: var(--gold); }
+.compare-p2-name { color: #f07e7e; }
+
+.compare-totals {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.compare-totals .ct-block { flex: 1; min-width: 120px; text-align: center; }
+.compare-totals .ct-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 3px; }
+.compare-totals .ct-val   { font-family: 'Cinzel', serif; font-size: 1.1rem; }
+.compare-totals .ct-val.p1 { color: var(--gold); }
+.compare-totals .ct-val.p2 { color: #f07e7e; }
+.compare-totals .ct-val.tie { color: var(--gold); }
+.compare-totals .ct-val.leader { color: var(--green); }
+.compare-delta {
+  color: var(--green);
+  font-family: 'Cinzel', serif;
+  font-size: 0.72rem;
+  margin-left: 0.35rem;
+  white-space: nowrap;
+}
+
+.divider-ornament {
+  text-align: center;
+  color: var(--gold3);
+  font-size: 0.8rem;
+  letter-spacing: 0.5em;
+  margin: 0.5rem 0;
+}
+
+/* ── Methods table ── */
+.methods-table-wrap {
+  margin-top: 1.25rem;
+  overflow-x: auto;
+}
+
+.methods-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.methods-table th {
+  font-family: 'Cinzel', serif;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-transform: uppercase;
+  padding: 0.4rem 0.7rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.methods-table th.num { text-align: right; }
+
+.methods-table td {
+  padding: 0.38rem 0.7rem;
+  border-bottom: 1px solid rgba(61,53,32,0.4);
+  color: var(--text);
+  vertical-align: middle;
+}
+
+.methods-table td.num { text-align: right; color: var(--gold); font-family: 'Cinzel', serif; font-size: 0.8rem; }
+.methods-table td.lvl { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.methods-table td.items-col { color: var(--muted); font-size: 0.8rem; }
+.methods-table td.amount-col { text-align: right; color: var(--gold2); font-family: 'Cinzel', serif; font-size: 0.8rem; font-weight: 600; }
+.methods-table td.locked { opacity: 0.4; }
+
+.methods-table tr:last-child td { border-bottom: none; }
+
+.methods-table tr:hover td { background: rgba(201,168,76,0.04); }
+
+.methods-table tr.highlight td { background: rgba(201,168,76,0.08); }
+.methods-table tr.highlight td.amount-col { color: var(--gold2); }
+
+.method-lvl-badge {
+  display: inline-block;
+  background: rgba(201,168,76,0.1);
+  border: 1px solid var(--gold3);
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-family: 'Cinzel', serif;
+  font-size: 0.7rem;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+/* UPDATED COLORS */
+.compare-table td.win { color: #5a9e5a !important; font-weight: 600; }
+.compare-totals .ct-val.tie { color: var(--text) !important; }
+
+
+/* League points tile shown after Farming */
+.league-points-card {
+  background: rgba(201,168,76,0.10);
+  border: 1px solid var(--gold3);
+  border-radius: 5px;
+  padding: 0.5rem 0.3rem 0.4rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 78px;
+}
+
+.league-points-card .lp-icon {
+  font-family: 'Cinzel', serif;
+  font-size: 1.15rem;
+  color: var(--gold2);
+  line-height: 1;
+  text-shadow: 0 0 12px rgba(240,208,112,0.35);
+}
+
+.league-points-card .lp-name {
+  font-size: 0.62rem;
+  color: var(--muted);
+  line-height: 1.2;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+.league-points-card .lp-value {
+  font-size: 0.70rem;
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  color: var(--gold2);
+  line-height: 1;
+  display: block;
+  text-align: center;
+}
+
+.tier-btn.auto-selected {
+  box-shadow: 0 0 16px rgba(90,158,90,0.28), 0 0 12px rgba(201,168,76,0.2);
+}
+
+
+
+
+/* Locked methods: requirement is above current level */
+.methods-table tr.locked td {
+  color: #c24040 !important;
+  opacity: 0.95;
+}
+
+.methods-table tr.locked td.num,
+.methods-table tr.locked td.amount-col,
+.methods-table tr.locked .method-lvl-badge {
+  color: #e06060 !important;
+}
+
+.methods-table tr.locked .method-lvl-badge {
+  border-color: #c24040 !important;
+  background: rgba(194,64,64,0.14) !important;
+}
+
+.methods-table tr.locked td.items-col {
+  color: #b86464 !important;
+}
+
+.methods-table tr.locked:hover td {
+  background: rgba(194,64,64,0.08) !important;
+}
+
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <h1>⚔ Leagues XP Calculator</h1>
+    <p>Demonic Pacts · Leagues VI</p>
+  </div>
+
+  <!-- USERNAME LOOKUP -->
+  <div class="panel">
+    <div class="panel-title">Hiscores Lookup</div>
+    <div class="lookup-row">
+      <div class="input-group" style="flex:1;">
+        <label>RSN (RuneScape Name)</label>
+        <input type="text" id="usernameInput" placeholder="e.g. drbohi" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="lookup-btn-wrap">
+        <label style="visibility:hidden;">x</label>
+        <button id="lookupBtn" onclick="lookupHiscores()">Look Up</button>
+      </div>
+    </div>
+    <div id="lookupStatus" class="lookup-status"></div>
+    <div id="lookupProgress" class="lookup-progress" style="display:none;">
+      <div id="lookupProgressBar" class="lookup-progress-bar"></div>
+    </div>
+    <div id="lookupInfo" class="lookup-info" style="display:none;">
+      Skill icons will show your fetched level. Click any skill to auto-fill your current level.
+    </div>
+
+    <button id="compareBtn" onclick="toggleCompare()">⚔ Compare Player</button>
+
+    <!-- Second player section -->
+    <div id="compareSection">
+      <div class="panel-title">Compare With</div>
+      <div class="lookup-row">
+        <div class="input-group" style="flex:1;">
+          <label>RSN (Player 2)</label>
+          <input type="text" id="username2Input" placeholder="e.g. Zezima" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="lookup-btn-wrap">
+          <label style="visibility:hidden;">x</label>
+          <button id="lookup2Btn" onclick="lookupHiscores2()">Look Up</button>
+        </div>
+      </div>
+      <div id="lookupStatus2" class="lookup-status"></div>
+      <div id="lookupProgress2" class="lookup-progress" style="display:none;">
+        <div id="lookupProgressBar2" class="lookup-progress-bar"></div>
+      </div>
+      <div id="compareResults" style="display:none;">
+        <div class="compare-totals" id="compareTotals"></div>
+        <table class="compare-table" id="compareTable">
+          <thead>
+            <tr>
+              <th class="skill-col">Skill</th>
+              <th id="compHead1" class="compare-p1-name">Player 1</th>
+              <th id="compHead2" class="compare-p2-name">Player 2</th>
+              <th>Diff</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIER SELECTOR -->
+  <div class="panel">
+    <div class="panel-title">Select Relic Tier</div>
+    <div class="tier-grid" id="tierGrid"></div>
+    <div class="mult-display">
+      <div class="mult-badge" id="multBadge">5×</div>
+      <div class="mult-info">
+        <strong id="multTierName">Tier 1 — Base Rate</strong>
+        <span id="multDesc">Starting multiplier. 0 tasks completed.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKILL TREE -->
+  <div class="panel">
+    <div class="panel-title">Select Skill</div>
+    <div class="skill-grid" id="skillGrid"></div>
+  </div>
+
+  <!-- SKILL CALCULATOR -->
+  <div class="panel skill-detail" id="skillDetail">
+    <div class="skill-detail-header">
+      <img class="skill-detail-icon" id="detailIcon" src="" alt="">
+      <div class="skill-detail-title">
+        <h2 id="detailName">Attack</h2>
+        <p id="detailDesc">Select current and target level to see how many actions each method requires.</p>
+      </div>
+    </div>
+
+    <div class="inputs-row">
+      <div class="input-group">
+        <label>Current Level</label>
+        <input type="number" id="inputCurLevel" min="1" max="99" value="1">
+      </div>
+      <div class="input-group">
+        <label>Target Level</label>
+        <input type="number" id="inputTargLevel" min="1" max="99" value="99">
+      </div>
+      <div class="input-group">
+        <label>XP Needed</label>
+        <div style="padding:0.45rem 0.6rem; background:var(--surface2); border:1px solid var(--border2); border-radius:4px; font-family:'Cinzel',serif; font-size:0.9rem; color:var(--gold);" id="xpNeededDisplay">—</div>
+      </div>
+    </div>
+
+    <div class="methods-table-wrap">
+      <table class="methods-table" id="methodsTable">
+        <thead>
+          <tr>
+            <th>Level</th>
+            <th>Action / Product</th>
+            <th class="num">Base XP</th>
+            <th class="num">League XP</th>
+            <th>Items Used</th>
+            <th class="num">Amount Needed</th>
+          </tr>
+        </thead>
+        <tbody id="methodsTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel skill-detail" id="noSkillPanel" style="display:block;">
+    <div class="placeholder">Select a skill above to begin calculating.</div>
+  </div>
+
+</div>
+
+<script>
+// ── XP Table ──
+function xpForLevel(lvl) {
+  let xp = 0;
+  for (let i = 1; i < lvl; i++) {
+    xp += Math.floor(i + 300 * Math.pow(2, i / 7));
+  }
+  return Math.floor(xp / 4);
+}
+
+const XP_TABLE = [0];
+for (let i = 1; i <= 99; i++) XP_TABLE[i] = xpForLevel(i);
+
+// ── Tier data ──
+const TIERS = [
+  { tier: 1, pts: '0',    mult: 5,  name: 'Tier 1 — Base Rate',       desc: 'Starting multiplier. All players begin here.' },
+  { tier: 2, pts: '500',  mult: 8,  name: 'Tier 2 — First Relic',     desc: 'Unlocked upon choosing your Tier 2 relic (500 pts).' },
+  { tier: 3, pts: '1k',   mult: 8,  name: 'Tier 3 — Second Relic',    desc: 'Multiplier remains 8× at Tier 3 (1,000 pts).' },
+  { tier: 4, pts: '2k',   mult: 12, name: 'Tier 4 — Third Relic',     desc: 'Multiplier jumps to 12× at Tier 4 (2,000 pts).' },
+  { tier: 5, pts: '4k',   mult: 12, name: 'Tier 5 — Fourth Relic',    desc: 'Multiplier remains 12× at Tier 5 (4,000 pts).' },
+  { tier: 6, pts: '7k',   mult: 16, name: 'Tier 6 — Fifth Relic',     desc: 'Multiplier peaks at 16× at Tier 6 (7,000 pts).' },
+  { tier: 7, pts: '10k',  mult: 16, name: 'Tier 7 — Sixth Relic',     desc: 'Maximum 16× multiplier. Full league power unlocked.' },
+];
+
+
+// ── League points → tier mapping ──
+const LEAGUE_TIER_THRESHOLDS = [
+  { tier: 1, min: 0 },
+  { tier: 2, min: 500 },
+  { tier: 3, min: 1000 },
+  { tier: 4, min: 2000 },
+  { tier: 5, min: 4000 },
+  { tier: 6, min: 7000 },
+  { tier: 7, min: 10000 },
+];
+
+let playerLeaguePoints = null;
+
+function tierForLeaguePoints(points) {
+  let tier = 1;
+  for (const row of LEAGUE_TIER_THRESHOLDS) {
+    if (points >= row.min) tier = row.tier;
+  }
+  return tier;
+}
+
+function formatLeaguePoints(points) {
+  return Number(points || 0).toLocaleString();
+}
+
+function updateLeaguePointsCard(points) {
+  playerLeaguePoints = points;
+
+  let card = document.getElementById('leaguePointsCard');
+  if (!card) {
+    card = document.createElement('div');
+    card.id = 'leaguePointsCard';
+    card.className = 'league-points-card';
+    card.innerHTML = `
+      <img class="lp-icon" src="https://www.runescape.com/img/rsp777/game_icon_leaguepoints.png" alt="League Points" style="width:24px;height:24px;image-rendering:pixelated;">
+      <span class="lp-name">League Points</span>
+      <span class="lp-value" id="leaguePointsValue">—</span>
+    `;
+    document.getElementById('skillGrid').appendChild(card);
+  }
+
+  document.getElementById('leaguePointsValue').textContent = formatLeaguePoints(points);
+}
+
+function applyTierFromLeaguePoints(points) {
+  const tier = tierForLeaguePoints(points);
+  selectTier(tier);
+
+  document.querySelectorAll('.tier-btn').forEach((btn, i) => {
+    btn.classList.toggle('auto-selected', i + 1 === tier);
+  });
+}
+
+function buildLeaguePointAttempts(username) {
+  const enc = encodeURIComponent(username);
+
+  // IMPORTANT:
+  // League Points should come from the seasonal OVERALL page, not index_lite.ws.
+  // index_lite.ws can expose total XP-style values, which is what caused the wrong tier selection.
+  const endpoints = [
+    `https://secure.runescape.com/m=hiscore_oldschool_seasonal/overall?category_type=1&table=1&user=${enc}`
+  ];
+
+  const proxies = [
+    u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+    u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+    u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+    u => `https://thingproxy.freeboard.io/fetch/${u}`,
+  ];
+
+  const attempts = [];
+  for (const endpoint of endpoints) {
+    for (const proxy of proxies) attempts.push(proxy(endpoint));
+  }
+  return attempts;
+}
+
+function parseLeaguePoints(text, username) {
+  const trimmed = text.trim();
+
+  // League Points are on the seasonal HTML table. Do NOT parse index_lite here,
+  // because that can return total XP and force the wrong tier.
+  if (!trimmed.startsWith('<')) {
+    throw new Error('League points require the seasonal HTML table');
+  }
+
+  const targetName = username.replace(/_/g, ' ').trim().toLowerCase();
+
+  // Pull table rows, strip tags, and find the row for this player.
+  const rows = trimmed.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+
+  for (const row of rows) {
+    const rowText = row
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (!rowText.toLowerCase().includes(targetName)) continue;
+
+    const afterName = rowText.slice(rowText.toLowerCase().indexOf(targetName) + targetName.length);
+
+    // League point values are score-sized. Total XP values are usually huge,
+    // so ignore anything above 100,000.
+    const candidates = [...afterName.matchAll(/\b\d{1,3}(?:,\d{3})+\b|\b\d+\b/g)]
+      .map(m => parseInt(m[0].replace(/,/g, ''), 10))
+      .filter(n => !isNaN(n) && n >= 0 && n <= 100000);
+
+    // Prefer values large enough to be league points, but allow low totals for early league accounts.
+    const leaguePointCandidates = candidates.filter(n => n >= 500);
+    if (leaguePointCandidates.length) return leaguePointCandidates[0];
+
+    if (candidates.length) return candidates[0];
+  }
+
+  // Fallback: scan the plain page text near the username.
+  const plain = trimmed
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const idx = plain.toLowerCase().indexOf(targetName);
+  if (idx < 0) throw new Error('Could not find player row for league points');
+
+  const searchArea = plain.slice(idx + targetName.length, idx + targetName.length + 180);
+  const candidates = [...searchArea.matchAll(/\b\d{1,3}(?:,\d{3})+\b|\b\d+\b/g)]
+    .map(m => parseInt(m[0].replace(/,/g, ''), 10))
+    .filter(n => !isNaN(n) && n >= 0 && n <= 100000);
+
+  const leaguePointCandidates = candidates.filter(n => n >= 500);
+  if (leaguePointCandidates.length) return leaguePointCandidates[0];
+  if (candidates.length) return candidates[0];
+
+  throw new Error('Could not parse league points');
+}
+
+async function lookupLeaguePoints(username) {
+  const attempts = buildLeaguePointAttempts(username);
+  let lastError = '';
+
+  for (const url of attempts) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      let res;
+      try { res = await fetch(url, { signal: controller.signal }); } finally { clearTimeout(timer); }
+      if (!res.ok) { lastError = `HTTP ${res.status}`; continue; }
+
+      const text = await res.text();
+      const points = parseLeaguePoints(text, username);
+      updateLeaguePointsCard(points);
+      applyTierFromLeaguePoints(points);
+      return points;
+    } catch (e) {
+      lastError = e.message || String(e);
+    }
+  }
+
+  throw new Error(lastError || 'Could not load league points');
+}
+
+// ── Skill data ──
+const SKILLS = [
+  { id:'attack',      name:'Attack',      icon:'https://oldschool.runescape.wiki/images/Attack_icon.png?b4bce' },
+  { id:'strength',    name:'Strength',    icon:'https://oldschool.runescape.wiki/images/Strength_icon.png?e9571' },
+  { id:'defence',     name:'Defence',     icon:'https://oldschool.runescape.wiki/images/Defence_icon.png?ca0cd' },
+  { id:'hitpoints',   name:'Hitpoints',   icon:'https://oldschool.runescape.wiki/images/Hitpoints_icon.png?a4819' },
+  { id:'ranged',      name:'Ranged',      icon:'https://oldschool.runescape.wiki/images/Ranged_icon.png?01b0e' },
+  { id:'prayer',      name:'Prayer',      icon:'https://oldschool.runescape.wiki/images/Prayer_icon.png?7e70b' },
+  { id:'magic',       name:'Magic',       icon:'https://oldschool.runescape.wiki/images/Magic_icon.png?334cf' },
+  { id:'slayer',      name:'Slayer',      icon:'https://oldschool.runescape.wiki/images/Slayer_icon.png?cd34f' },
+  { id:'agility',     name:'Agility',     icon:'https://oldschool.runescape.wiki/images/Agility_icon.png?389e0' },
+  { id:'herblore',    name:'Herblore',    icon:'https://oldschool.runescape.wiki/images/Herblore_icon.png?ffa9e' },
+  { id:'thieving',    name:'Thieving',    icon:'https://oldschool.runescape.wiki/images/Thieving_icon.png?ed83e' },
+  { id:'crafting',    name:'Crafting',    icon:'https://oldschool.runescape.wiki/images/Crafting_icon.png?a1f71' },
+  { id:'fletching',   name:'Fletching',   icon:'https://oldschool.runescape.wiki/images/Fletching_icon.png?15cda' },
+  { id:'mining',      name:'Mining',      icon:'https://oldschool.runescape.wiki/images/Mining_icon.png?00870' },
+  { id:'smithing',    name:'Smithing',    icon:'https://oldschool.runescape.wiki/images/Smithing_icon.png?30b8b' },
+  { id:'fishing',     name:'Fishing',     icon:'https://oldschool.runescape.wiki/images/Fishing_icon.png?15a98' },
+  { id:'cooking',     name:'Cooking',     icon:'https://oldschool.runescape.wiki/images/Cooking_icon.png?a0156' },
+  { id:'firemaking',  name:'Firemaking',  icon:'https://oldschool.runescape.wiki/images/Firemaking_icon.png?45ea0' },
+  { id:'woodcutting', name:'Woodcutting', icon:'https://oldschool.runescape.wiki/images/Woodcutting_icon.png?82a9b' },
+  { id:'runecraft',   name:'Runecraft',   icon:'https://oldschool.runescape.wiki/images/Runecraft_icon.png?c278c' },
+  { id:'construction',name:'Construction',icon:'https://oldschool.runescape.wiki/images/Construction_icon.png?f9bf7' },
+  { id:'hunter',      name:'Hunter',      icon:'https://oldschool.runescape.wiki/images/Hunter_icon.png?8762f' },
+  { id:'farming',     name:'Farming',     icon:'https://oldschool.runescape.wiki/images/Farming_icon.png?558fa' },
+];
+
+
+// ── Training methods: name, level req, XP per action, materials used ──
+// METHODS: { lvl, name, xpa, items }
+// xpa = base XP per action. League XP is calculated as xpa × current tier multiplier.
+const METHODS = {
+  attack: [
+    { lvl:1,  name:'Chickens',                    xpa:6,   items:'—' },
+    { lvl:1,  name:'Cows',                         xpa:12,  items:'—' },
+    { lvl:1,  name:'Goblins (Lumbridge)',           xpa:8,   items:'—' },
+    { lvl:10, name:'Zombies (Varrock Sewers)',       xpa:15,  items:'Food' },
+    { lvl:1,  name:'Stronghold of Security (F1)',   xpa:12,  items:'—' },
+    { lvl:25, name:'Flesh Crawlers (SoS F2)',        xpa:14,  items:'—' },
+    { lvl:30, name:'Hill Giants',                   xpa:18,  items:'Brass key, food' },
+    { lvl:25, name:'Experiments (Canifis)',          xpa:25,  items:'Food' },
+    { lvl:1,  name:'Sand Crabs',                    xpa:20,  items:'—' },
+    { lvl:1,  name:'Ammonite Crabs',                xpa:20,  items:'—' },
+    { lvl:1,  name:'Rock Crabs',                    xpa:18,  items:'—' },
+    { lvl:40, name:'Yaks (Neitiznot)',              xpa:22,  items:'Food' },
+    { lvl:40, name:'Bandits (Kharidian Desert)',    xpa:22,  items:'Prayer pots, Zamorak/Sara item' },
+    { lvl:50, name:'Nightmare Zone (Absorption)',   xpa:25,  items:'Absorption potions, overloads' },
+    { lvl:60, name:'Monkey Guards (Ape Atoll)',     xpa:30,  items:'—' },
+  ],
+  strength: [
+    { lvl:1,  name:'Sand Crabs',                    xpa:20,  items:'—' },
+    { lvl:1,  name:'Rock Crabs',                    xpa:18,  items:'—' },
+    { lvl:1,  name:'Ammonite Crabs',                xpa:20,  items:'—' },
+    { lvl:25, name:'Flesh Crawlers (F2P)',           xpa:14,  items:'—' },
+    { lvl:25, name:'Experiments (Canifis)',          xpa:25,  items:'Food' },
+    { lvl:40, name:'Bandits (Desert)',               xpa:22,  items:'Prayer pots, Zamorak/Sara item' },
+    { lvl:40, name:'Yaks (Neitiznot)',              xpa:22,  items:'Food' },
+    { lvl:50, name:'Nightmare Zone (Overloads)',     xpa:25, items:'Absorption potions, overloads' },
+    { lvl:60, name:'Monkey Guards (Ape Atoll)',     xpa:30,  items:'—' },
+  ],
+  defence: [
+    { lvl:1,  name:'Sand Crabs (defensive)',         xpa:20,  items:'—' },
+    { lvl:1,  name:'Rock Crabs (defensive)',         xpa:18,  items:'—' },
+    { lvl:1,  name:'Monks (Edgeville Monastery)',    xpa:12,  items:'—' },
+    { lvl:25, name:'Experiments (Canifis)',          xpa:25,  items:'Food' },
+    { lvl:40, name:'Bandits (Desert, defensive)',    xpa:22,  items:'Prayer pots, Zamorak/Sara item' },
+    { lvl:50, name:'Nightmare Zone (Defensive)',     xpa:25,  items:'Absorption potions, overloads' },
+  ],
+  hitpoints: [
+    { lvl:1,  name:'Sand Crabs (any style)',         xpa:6,  items:'—' },
+    { lvl:1,  name:'Ammonite Crabs',                xpa:6,  items:'—' },
+    { lvl:40, name:'Bandits (Desert)',               xpa:8,  items:'Prayer pots, Zamorak/Sara item' },
+    { lvl:50, name:'Nightmare Zone',                 xpa:8,  items:'Absorption potions, overloads' },
+  ],
+  ranged: [
+    { lvl:1,  name:'Sand Crabs (bow)',               xpa:12,  items:'Bow, arrows' },
+    { lvl:1,  name:'Ammonite Crabs (bow)',           xpa:14,  items:'Bow, arrows' },
+    { lvl:1,  name:'Ogres (Ranged Guild)',           xpa:7,  items:'Bow, arrows' },
+    { lvl:25, name:'Crabs (Toxic Blowpipe)',         xpa:20,  items:'Zulrah scales, darts' },
+    { lvl:50, name:'NMZ (Ranged Absorption)',        xpa:30,  items:'Absorption pots, overloads, darts' },
+    { lvl:55, name:'Red Chinchompas (Ape Atoll)',    xpa:40, items:'Red chinchompas' },
+    { lvl:65, name:'Black Chinchompas (Wilderness)', xpa:60, items:'Black chinchompas' },
+    { lvl:1,  name:'Cannon on Slayer tasks',         xpa:35,  items:'Dwarf cannon, cannonballs' },
+  ],
+  prayer: [
+    { lvl:1,  name:'Regular bones (bury)',           xpa:4.5,   items:'Regular bones' },
+    { lvl:1,  name:'Big bones (gilded altar)',       xpa:150, items:'Big bones' },
+    { lvl:1,  name:'Wyvern bones (gilded altar)',    xpa:200, items:'Wyvern bones' },
+    { lvl:1,  name:'Dragon bones (gilded altar)',    xpa:252, items:'Dragon bones' },
+    { lvl:1,  name:'Dagannoth bones (altar)',        xpa:312, items:'Dagannoth bones' },
+    { lvl:1,  name:'Ourg bones (altar)',             xpa:420, items:'Ourg bones' },
+    { lvl:1,  name:'Superior dragon bones (altar)', xpa:525, items:'Superior dragon bones' },
+    { lvl:1,  name:'Chaos Temple (Wilderness)',      xpa:252, items:'Dragon bones (free x3.5)' },
+    { lvl:1,  name:'Ectofuntus (bonemeal)',          xpa:200,  items:'Bones, slime buckets' },
+    { lvl:38, name:'Ensouled heads (Arceuus altar)', xpa:65, items:'Ensouled heads, runes' },
+  ],
+  magic: [
+    { lvl:1,  name:'Splashing (Lv-1 combat spells)', xpa:3,  items:'Staff, runes, −64 magic gear' },
+    { lvl:7,  name:'Lvl-1 Enchant (sapphires)',      xpa:17, items:'Cosmic rune, water rune' },
+    { lvl:43, name:'Superheat Item',                  xpa:53,  items:'Nature rune, fire runes, ores' },
+    { lvl:45, name:'Camelot Teleport (spam)',         xpa:55, items:'Law rune, 5× air rune' },
+    { lvl:55, name:'High Level Alchemy',              xpa:65,  items:'Nature rune, fire rune, item' },
+    { lvl:68, name:'Humidify (Lunar)',                xpa:65, items:'Astral rune, fire rune, water rune' },
+    { lvl:70, name:'Ice Burst (multi-target)',        xpa:82, items:'Death rune, water rune' },
+    { lvl:77, name:'Superglass Make (Lunar)',         xpa:90, items:'Astral rune, fire rune, sand, soda ash' },
+    { lvl:78, name:'Tan Leather (Lunar)',             xpa:81, items:'Astral rune, fire rune, nature rune, hides' },
+    { lvl:80, name:'String Jewellery (Lunar)',        xpa:83, items:'Astral rune, earth rune, water rune' },
+    { lvl:86, name:'Plank Make (Lunar)',              xpa:90, items:'Astral rune, nature rune, earth rune, logs' },
+    { lvl:94, name:'Ice Barrage (Ape Atoll)',         xpa:150, items:'Death rune, water rune' },
+  ],
+  slayer: [
+    { lvl:1,  name:'Turael tasks (easy)',             xpa:4,   items:'Combat gear, food' },
+    { lvl:20, name:'Mazchna tasks',                   xpa:8,  items:'Combat gear, food' },
+    { lvl:50, name:'Bloodveld (Catacombs)',           xpa:22,  items:'Combat gear, prayer pots' },
+    { lvl:75, name:'Chaeldar tasks',                  xpa:15,  items:'Combat gear, food' },
+    { lvl:75, name:'Gargoyles (Slayer Tower)',        xpa:58,  items:'Rock hammer, combat gear' },
+    { lvl:80, name:'Nechryaels (Catacombs)',          xpa:30,  items:'Combat gear, prayer pots' },
+    { lvl:85, name:'Abyssal Demons',                  xpa:28,  items:'Combat gear' },
+    { lvl:85, name:'Nieve/Steve tasks',               xpa:20,  items:'Combat gear, food' },
+    { lvl:87, name:'Kraken',                          xpa:250,  items:'Magic gear, trident' },
+    { lvl:91, name:'Cerberus',                        xpa:300,  items:'Melee gear, prayer pots' },
+    { lvl:93, name:'Smoke Devils (Catacombs)',        xpa:35,  items:'Staff of the dead, combat gear' },
+    { lvl:95, name:'Alchemical Hydra',                xpa:400,  items:'Ranged gear, anti-fire' },
+    { lvl:100,name:'Duradel tasks',                   xpa:25,  items:'Combat gear, food' },
+  ],
+  mining: [
+    { lvl:1,  name:'Copper ore',                     xpa:17,  items:'Pickaxe' },
+    { lvl:1,  name:'Tin ore',                        xpa:17,  items:'Pickaxe' },
+    { lvl:15, name:'Iron ore (power-mine)',           xpa:35,  items:'Pickaxe' },
+    { lvl:15, name:'Iron ore (3-rock)',               xpa:35,  items:'Pickaxe' },
+    { lvl:20, name:'Silver ore',                     xpa:40,  items:'Pickaxe' },
+    { lvl:30, name:'Motherlode Mine',                xpa:18,  items:'Pickaxe' },
+    { lvl:30, name:'Gold ore',                       xpa:65,  items:'Pickaxe' },
+    { lvl:35, name:'Sandstone',                      xpa:50,  items:'Pickaxe' },
+    { lvl:40, name:'Gem rocks (Shilo Village)',      xpa:65,  items:'Pickaxe' },
+    { lvl:43, name:'Blast Mine (Lovakengj)',          xpa:42,  items:'Pickaxe, dynamite' },
+    { lvl:45, name:'Granite (Desert)',               xpa:75,  items:'Pickaxe' },
+    { lvl:50, name:'Volcanic Mine (team)',           xpa:55,  items:'Pickaxe' },
+    { lvl:55, name:'Mithril ore',                    xpa:80,  items:'Pickaxe' },
+    { lvl:70, name:'Adamant ore',                    xpa:95,  items:'Pickaxe' },
+    { lvl:85, name:'Runite ore',                     xpa:125,  items:'Pickaxe' },
+    { lvl:92, name:'Amethyst crystals',              xpa:240,  items:'Pickaxe' },
+  ],
+  fishing: [
+    { lvl:1,  name:'Raw shrimps',                    xpa:10,  items:'Small fishing net' },
+    { lvl:5,  name:'Raw sardine',                    xpa:20,  items:'Fishing rod, bait' },
+    { lvl:10, name:'Raw herring',                    xpa:30,  items:'Fishing rod, bait' },
+    { lvl:15, name:'Raw anchovies',                  xpa:40,  items:'Small fishing net' },
+    { lvl:20, name:'Raw trout',                      xpa:50,  items:'Fly fishing rod, feather' },
+    { lvl:23, name:'Raw cod',                        xpa:45,  items:'Big fishing net' },
+    { lvl:25, name:'Raw pike',                       xpa:60,  items:'Fishing rod, bait' },
+    { lvl:28, name:'Raw slimy eel',                  xpa:65,  items:'Fishing rod, bait' },
+    { lvl:30, name:'Raw salmon',                     xpa:70,  items:'Fly fishing rod, feather' },
+    { lvl:35, name:'Raw tuna',                       xpa:80,  items:'Harpoon' },
+    { lvl:38, name:'Raw rainbow fish',               xpa:80,  items:'Fly fishing rod, stripy feather' },
+    { lvl:38, name:'Raw cave eel',                   xpa:80,  items:'Fishing rod, bait' },
+    { lvl:40, name:'Raw lobster',                    xpa:90,  items:'Lobster pot' },
+    { lvl:46, name:'Raw bass',                       xpa:100,  items:'Big fishing net' },
+    { lvl:48, name:'Leaping trout',                  xpa:50,  items:'Barbarian rod, bait' },
+    { lvl:50, name:'Raw swordfish',                  xpa:100,  items:'Harpoon' },
+    { lvl:52, name:'Raw swordtip squid',             xpa:55,  items:'Big fishing net' },
+    { lvl:58, name:'Leaping salmon',                 xpa:70,  items:'Barbarian rod, bait' },
+    { lvl:62, name:'Raw monkfish',                   xpa:120,  items:'Small fishing net' },
+    { lvl:65, name:'Raw karambwan',                  xpa:50,  items:'Karambwan vessel' },
+    { lvl:69, name:'Raw jumbo squid',                xpa:75,  items:'Big fishing net' },
+    { lvl:70, name:'Leaping sturgeon',               xpa:80,  items:'Barbarian rod, bait' },
+    { lvl:76, name:'Raw shark',                      xpa:110,  items:'Harpoon' },
+    { lvl:79, name:'Raw sea turtle',                 xpa:38,  items:'Big fishing net' },
+    { lvl:80, name:'Infernal eel',                   xpa:95,  items:'Oily fishing rod, bait' },
+    { lvl:81, name:'Raw manta ray',                  xpa:46,  items:'Big fishing net' },
+    { lvl:82, name:'Raw anglerfish',                 xpa:120,  items:'Fishing rod, sandworms' },
+    { lvl:82, name:'Minnow',                         xpa:26,  items:'Small fishing net' },
+    { lvl:85, name:'Raw dark crab',                  xpa:130,  items:'Lobster pot, dark fishing bait' },
+    { lvl:87, name:'Sacred eel',                     xpa:105,  items:'Fishing rod, fishing bait' },
+    { lvl:87, name:'Raw bluefin',                    xpa:220,  items:'Harpoon' },
+    { lvl:91, name:'Raw marlin',                     xpa:265,  items:'Harpoon' },
+  ],
+  woodcutting: [
+    { lvl:1,  name:'Regular trees',                  xpa:25,   items:'Axe' },
+    { lvl:15, name:'Oak trees',                      xpa:38,  items:'Axe' },
+    { lvl:30, name:'Willow trees',                   xpa:68,  items:'Axe' },
+    { lvl:35, name:'Teak trees (Ape Atoll)',         xpa:85,  items:'Axe' },
+    { lvl:35, name:'Teak trees (Fossil Island)',     xpa:85,  items:'Axe' },
+    { lvl:45, name:'Maple trees',                    xpa:100,  items:'Axe' },
+    { lvl:50, name:'Mahogany trees',                 xpa:125,  items:'Axe' },
+    { lvl:60, name:'Yew trees',                      xpa:175,  items:'Axe' },
+    { lvl:65, name:'Sulliuscep Mushrooms',           xpa:500, items:'Axe' },
+    { lvl:75, name:'Magic trees',                    xpa:250,  items:'Axe' },
+    { lvl:90, name:'Redwood trees',                  xpa:380,  items:'Axe' },
+  ],
+  hunter: [
+    { lvl:1,  name:'Crimson swifts (bird snare)',    xpa:34,   items:'Bird snare' },
+    { lvl:9,  name:'Copper longtails (bird snare)',  xpa:61,   items:'Bird snare' },
+    { lvl:19, name:'Tropical wagtails',              xpa:95,  items:'Bird snare' },
+    { lvl:29, name:'Swamp lizards',                  xpa:152,  items:'Small fishing net, rope' },
+    { lvl:33, name:'Barb-tailed kebbits',            xpa:168,  items:'Deadfall log, rock' },
+    { lvl:37, name:'Spotted kebbits (falconry)',     xpa:104,  items:'Gyr falcon (4gp/min)' },
+    { lvl:47, name:'Orange salamanders',             xpa:224,  items:'Small fishing net, rope' },
+    { lvl:57, name:'Dark kebbits (falconry)',        xpa:132,  items:'Gyr falcon (4gp/min)' },
+    { lvl:59, name:'Red salamanders',               xpa:272,  items:'Small fishing net, rope' },
+    { lvl:63, name:'Red chinchompas',               xpa:265, items:'Box traps' },
+    { lvl:67, name:'Black salamanders',             xpa:319,  items:'Small fishing net, rope' },
+    { lvl:73, name:'Black chinchompas (Wilderness)',xpa:315, items:'Box traps' },
+    { lvl:80, name:'Herbiboars (Fossil Island)',     xpa:1000,  items:'—' },
+  ],
+  farming: [
+    { lvl:1,  name:'Allotments (cabbages/onions)',   xpa:20,   items:'Seeds, spade, trowel' },
+    { lvl:9,  name:'Herb runs (Guam–Harralander)',   xpa:200,  items:'Herb seeds, ultracompost' },
+    { lvl:15, name:'Oak trees',                      xpa:467,  items:'Oak sapling, spade' },
+    { lvl:27, name:'Fruit tree runs',                xpa:1500,  items:'Fruit saplings' },
+    { lvl:30, name:'Willow trees',                   xpa:1456,  items:'Willow sapling, spade' },
+    { lvl:32, name:'Herb runs (Ranarr/Snapdragon)',  xpa:2500, items:'Herb seeds, ultracompost' },
+    { lvl:34, name:'Tithe Farm (minigame)',          xpa:200, items:'Seeds, watering can' },
+    { lvl:45, name:'Maple trees',                    xpa:3403,  items:'Maple sapling, spade' },
+    { lvl:60, name:'Yew trees',                      xpa:7069,  items:'Yew sapling, spade' },
+    { lvl:65, name:'Hespori boss patch',             xpa:11800, items:'Hespori seed' },
+    { lvl:75, name:'Magic trees',                    xpa:13913, items:'Magic sapling, spade' },
+    { lvl:85, name:'Herb runs (Torstol/Fellstalk)',  xpa:3000, items:'Herb seeds, ultracompost' },
+  ],
+  smithing: [
+    { lvl:1,  name:'Bronze bar (smelt)',             xpa:6,   items:'Copper ore, tin ore' },
+    { lvl:1,  name:'Bronze items (anvil)',           xpa:25,  items:'Bronze bars' },
+    { lvl:15, name:'Iron bar (smelt)',               xpa:12,   items:'Iron ore' },
+    { lvl:15, name:'Iron items (anvil)',             xpa:25,  items:'Iron bars' },
+    { lvl:20, name:'Steel bar (smelt)',              xpa:17,  items:'Iron ore, 2× coal' },
+    { lvl:30, name:'Steel bars (Blast Furnace)',     xpa:56, items:'Iron ore, coal, stamina pots' },
+    { lvl:35, name:'Cannonballs',                    xpa:26,  items:'Steel bars' },
+    { lvl:40, name:'Gold bars + Goldsmith gauntlets',xpa:56, items:'Gold ore, goldsmith gauntlets' },
+    { lvl:50, name:'Mithril bars (Blast Furnace)',   xpa:50, items:'Mithril ore, 2× coal' },
+    { lvl:60, name:'Adamant bars (Blast Furnace)',   xpa:75, items:'Adamantite ore, 4× coal' },
+    { lvl:65, name:'Giants\' Foundry (minigame)',    xpa:150,  items:'Metal bars, mould' },
+    { lvl:70, name:'Platebodies (anvil)',            xpa:250,  items:'5× bars' },
+    { lvl:85, name:'Runite bars (Blast Furnace)',    xpa:100, items:'Runite ore, 8× coal' },
+  ],
+  cooking: [
+    { lvl:1,  name:'Shrimps',                        xpa:30, items:'Raw shrimps' },
+    { lvl:1,  name:'Sardines',                       xpa:40, items:'Raw sardines' },
+    { lvl:15, name:'Trout',                          xpa:70, items:'Raw trout' },
+    { lvl:25, name:'Salmon',                         xpa:90, items:'Raw salmon' },
+    { lvl:30, name:'Tuna',                           xpa:100, items:'Raw tuna' },
+    { lvl:35, name:'Wines of Zamorak (jugs)',        xpa:200, items:'Zamorak grapes, jug of water' },
+    { lvl:40, name:'Lobsters',                       xpa:120, items:'Raw lobster' },
+    { lvl:45, name:'Swordfish',                      xpa:140, items:'Raw swordfish' },
+    { lvl:62, name:'Monkfish',                       xpa:150, items:'Raw monkfish' },
+    { lvl:80, name:'Sharks',                         xpa:210, items:'Raw shark' },
+    { lvl:84, name:'Anglerfish',                     xpa:230, items:'Raw anglerfish' },
+    { lvl:30, name:'Karambwan (1-tick)',             xpa:190, items:'Raw karambwan' },
+  ],
+  firemaking: [
+    { lvl:1,  name:'Regular logs',                   xpa:40,  items:'Regular logs, tinderbox' },
+    { lvl:15, name:'Oak logs',                       xpa:60,  items:'Oak logs, tinderbox' },
+    { lvl:30, name:'Willow logs',                    xpa:90, items:'Willow logs, tinderbox' },
+    { lvl:35, name:'Teak logs',                      xpa:105, items:'Teak logs, tinderbox' },
+    { lvl:45, name:'Maple logs',                     xpa:135, items:'Maple logs, tinderbox' },
+    { lvl:50, name:'Mahogany logs',                  xpa:158, items:'Mahogany logs, tinderbox' },
+    { lvl:50, name:'Wintertodt (minigame)',          xpa:100, items:'Warm clothes, food' },
+    { lvl:60, name:'Yew logs',                       xpa:202, items:'Yew logs, tinderbox' },
+    { lvl:75, name:'Magic logs',                     xpa:303, items:'Magic logs, tinderbox' },
+    { lvl:90, name:'Redwood logs',                   xpa:350, items:'Redwood logs, tinderbox' },
+  ],
+  fletching: [
+    { lvl:1,  name:'Arrow shafts (cut)',             xpa:5, items:'Logs, knife' },
+    { lvl:1,  name:'Headless arrows',                xpa:1,  items:'Arrow shafts, feathers' },
+    { lvl:5,  name:'Crossbow bolts (bronze)',        xpa:13, items:'Bronze bolts (unf), feathers' },
+    { lvl:10, name:'Bronze darts',                   xpa:25, items:'Bronze dart tips, feathers' },
+    { lvl:20, name:'Unstrung oak shortbow',          xpa:25,  items:'Oak logs, knife' },
+    { lvl:20, name:'Oak shortbow (strung)',          xpa:50, items:'Unstrung oak shortbow, bowstring' },
+    { lvl:22, name:'Iron darts',                     xpa:38, items:'Iron dart tips, feathers' },
+    { lvl:35, name:'Willow shortbow (strung)',       xpa:68, items:'Unstrung willow shortbow, bowstring' },
+    { lvl:36, name:'Bolt tips (gem cutting)',        xpa:4, items:'Uncut gems' },
+    { lvl:40, name:'Battlestaves (Celastrus bark)',  xpa:80, items:'Battlestaffs, Celastrus bark' },
+    { lvl:40, name:'Steel darts',                    xpa:75, items:'Steel dart tips, feathers' },
+    { lvl:50, name:'Maple shortbow (strung)',        xpa:83, items:'Unstrung maple shortbow, bowstring' },
+    { lvl:52, name:'Broad arrows (Slayer reward)',   xpa:110, items:'Broad arrowheads, headless arrows' },
+    { lvl:52, name:'Mithril darts',                  xpa:100, items:'Mithril dart tips, feathers' },
+    { lvl:55, name:'Broad bolts (Slayer reward)',    xpa:30, items:'Unfinished broad bolts, feathers' },
+    { lvl:67, name:'Adamant darts',                  xpa:150, items:'Adamant dart tips, feathers' },
+    { lvl:70, name:'Yew longbow (strung)',           xpa:150, items:'Unstrung yew longbow, bowstring' },
+    { lvl:81, name:'Rune darts',                     xpa:188, items:'Rune dart tips, feathers' },
+    { lvl:85, name:'Magic longbow (strung)',         xpa:165, items:'Unstrung magic longbow, bowstring' },
+    { lvl:90, name:'Amethyst darts',                 xpa:250, items:'Amethyst dart tips, feathers' },
+    { lvl:92, name:'Dragon javelins',                xpa:150, items:'Dragon javelin heads, javelin shafts' },
+    { lvl:92, name:'Redwood shields',                xpa:615, items:'2× Redwood logs, knife' },
+    { lvl:95, name:'Dragon darts',                   xpa:250, items:'Dragon dart tips, feathers' },
+  ],
+  herblore: [
+    { lvl:1,  name:'Guam potion (unf)',              xpa:25,  items:'Guam leaf, vial of water' },
+    { lvl:3,  name:'Attack potion',                  xpa:25,  items:'Guam potion (unf), eye of newt' },
+    { lvl:5,  name:'Antipoison',                     xpa:37,  items:'Marrentill (unf), unicorn horn dust' },
+    { lvl:12, name:'Strength potion',                xpa:50,  items:'Tarromin (unf), limpwurt root' },
+    { lvl:22, name:'Restore potion',                 xpa:62, items:'Harralander (unf), red spiders\' eggs' },
+    { lvl:26, name:'Energy potion',                  xpa:67, items:'Harralander (unf), chocolate dust' },
+    { lvl:30, name:'Defence potion',                 xpa:75, items:'Ranarr (unf), white berries' },
+    { lvl:34, name:'Agility potion',                 xpa:80, items:'Toadflax (unf), toad\'s legs' },
+    { lvl:36, name:'Combat potion',                  xpa:84, items:'Harralander (unf), goat horn dust' },
+    { lvl:38, name:'Prayer potion',                  xpa:87, items:'Ranarr (unf), snape grass' },
+    { lvl:45, name:'Super attack',                   xpa:100, items:'Irit (unf), eye of newt' },
+    { lvl:55, name:'Super strength',                 xpa:112, items:'Kwuarm (unf), limpwurt root' },
+    { lvl:63, name:'Super restore',                  xpa:142, items:'Snapdragon (unf), red spiders\' eggs' },
+    { lvl:66, name:'Super defence',                  xpa:150, items:'Cadantine (unf), white berries' },
+    { lvl:69, name:'Antifire potion',                xpa:157, items:'Lantadyme (unf), dragon scale dust' },
+    { lvl:72, name:'Ranging potion',                 xpa:162, items:'Dwarf weed (unf), wine of Zamorak' },
+    { lvl:76, name:'Magic potion',                   xpa:172, items:'Lantadyme (unf), potato cactus' },
+    { lvl:77, name:'Stamina potion',                 xpa:102, items:'Super energy potion, amylase crystal' },
+    { lvl:81, name:'Saradomin brew',                 xpa:180, items:'Toadflax (unf), crushed bird\'s nest' },
+    { lvl:84, name:'Extended antifire',              xpa:110, items:'Antifire potion, superior dragon bones' },
+    { lvl:90, name:'Super combat potion',            xpa:150, items:'Super attack, super strength, super defence, torstol' },
+    { lvl:96, name:'Overload (NMZ)',                 xpa:1000, items:'4× super potions, torstol' },
+  ],
+  crafting: [
+    { lvl:1,  name:'Leather gloves',                 xpa:13,  items:'Leather, needle, thread' },
+    { lvl:7,  name:'Leather boots',                  xpa:16,  items:'Leather, needle, thread' },
+    { lvl:14, name:'Leather body',                   xpa:25,  items:'Leather, needle, thread' },
+    { lvl:20, name:'Sapphire rings',                 xpa:40, items:'Cut sapphire, gold bar' },
+    { lvl:27, name:'Emerald rings',                  xpa:55, items:'Cut emerald, gold bar' },
+    { lvl:34, name:'Ruby rings',                     xpa:70, items:'Cut ruby, gold bar' },
+    { lvl:43, name:'Diamond rings',                  xpa:85, items:'Cut diamond, gold bar' },
+    { lvl:46, name:'Glassblowing (orbs)',            xpa:54, items:'Molten glass, glassblowing pipe' },
+    { lvl:54, name:'Battlestaves (water orbs)',      xpa:100, items:'Battlestaffs, water orbs' },
+    { lvl:55, name:'Dragonstone rings',              xpa:137, items:'Cut dragonstone, gold bar' },
+    { lvl:57, name:'Green d\'hide vambraces',        xpa:62, items:'2× green d\'hide, needle, thread' },
+    { lvl:60, name:'Green d\'hide chaps',           xpa:124, items:'2× green d\'hide, needle, thread' },
+    { lvl:66, name:'Battlestaves (air orbs)',        xpa:137, items:'Battlestaffs, air orbs' },
+    { lvl:66, name:'Blue d\'hide vambraces',         xpa:70, items:'2× blue d\'hide, needle, thread' },
+    { lvl:77, name:'Red d\'hide bodies',            xpa:189, items:'3× red d\'hide, needle, thread' },
+    { lvl:84, name:'Black d\'hide bodies',          xpa:258, items:'3× black d\'hide, needle, thread' },
+    { lvl:89, name:'Zenyte jewellery',               xpa:150,  items:'Zenyte shard, gold bar' },
+  ],
+  runecraft: [
+    { lvl:1,  name:'Air runes',                      xpa:5,  items:'Pure essence, air talisman' },
+    { lvl:2,  name:'Mind runes',                     xpa:6,  items:'Pure essence, mind talisman' },
+    { lvl:9,  name:'Earth runes',                    xpa:6,  items:'Pure essence, earth talisman' },
+    { lvl:14, name:'Fire runes (Ring of Dueling)',   xpa:7,  items:'Pure essence, fire talisman, Ring of Dueling' },
+    { lvl:23, name:'Lava runes (Magic Imbue)',       xpa:10,  items:'Pure essence, fire talisman, binding necklace' },
+    { lvl:27, name:'Cosmic runes',                   xpa:8,  items:'Pure essence, cosmic talisman' },
+    { lvl:35, name:'Chaos runes',                    xpa:8,  items:'Pure essence, chaos talisman' },
+    { lvl:40, name:'Astral runes',                   xpa:8,  items:'Pure essence' },
+    { lvl:44, name:'Nature runes (Abyss)',           xpa:9,  items:'Pure essence' },
+    { lvl:54, name:'Law runes (Abyss)',              xpa:9,  items:'Pure essence' },
+    { lvl:1,  name:'ZMI altar (Ourania)',             xpa:40,  items:'Pure essence' },
+    { lvl:27, name:'Guardians of the Rift',          xpa:40,  items:'Rift guardian supplies' },
+    { lvl:77, name:'Blood runes (Arceuus)',          xpa:23,  items:'Pure/Dark essence' },
+    { lvl:90, name:'Soul runes (Arceuus)',           xpa:30,  items:'Pure/Dark essence' },
+    { lvl:91, name:'Double Nature runes',            xpa:18,  items:'Pure essence' },
+    { lvl:95, name:'Wrath runes',                    xpa:8,  items:'Pure essence' },
+  ],
+  construction: [
+    { lvl:1,  name:'Crude wooden chairs',            xpa:58,  items:'2× regular planks, nails' },
+    { lvl:19, name:'Oak chairs',                     xpa:120, items:'2× oak planks' },
+    { lvl:33, name:'Oak larders',                    xpa:480, items:'8× oak planks' },
+    { lvl:38, name:'Teak tables',                    xpa:450, items:'2× teak planks' },
+    { lvl:52, name:'Mahogany tables',                xpa:1400, items:'3× mahogany planks, demon butler' },
+    { lvl:66, name:'Teak garden benches',            xpa:840, items:'2× teak planks' },
+    { lvl:74, name:'Oak dungeon doors',              xpa:600, items:'2× oak planks' },
+    { lvl:77, name:'Mahogany benches',               xpa:1580, items:'2× mahogany planks, 2× steel bars' },
+    { lvl:20, name:'Mahogany Homes (minigame)',      xpa:700, items:'Various planks' },
+  ],
+  agility: [
+    { lvl:1,  name:'Gnome Stronghold Course',        xpa:86,  items:'—' },
+    { lvl:1,  name:'Draynor Rooftop',                xpa:100,   items:'—' },
+    { lvl:20, name:'Al Kharid Rooftop',              xpa:180,  items:'—' },
+    { lvl:20, name:'Brimhaven Agility Arena',        xpa:40,  items:'—' },
+    { lvl:30, name:'Varrock Rooftop',                xpa:238,  items:'—' },
+    { lvl:40, name:'Canifis Rooftop',                xpa:240,  items:'—' },
+    { lvl:50, name:'Falador Rooftop',                xpa:360,  items:'—' },
+    { lvl:50, name:'Colossal Wyrm (basic)',          xpa:400,  items:'—' },
+    { lvl:60, name:'Seers\' Village Rooftop',        xpa:570,  items:'—' },
+    { lvl:62, name:'Colossal Wyrm (advanced)',       xpa:500,  items:'—' },
+    { lvl:70, name:'Pollnivneach Rooftop',           xpa:890,  items:'—' },
+    { lvl:75, name:'Prifddinas Rooftop',             xpa:1000,  items:'—' },
+    { lvl:80, name:'Rellekka Rooftop',               xpa:780,  items:'—' },
+    { lvl:90, name:'Ardougne Rooftop',               xpa:793,  items:'—' },
+    { lvl:92, name:'Hallowed Sepulchre (Floor 5)',   xpa:2000,  items:'—' },
+  ],
+  thieving: [
+    { lvl:1,  name:'Men / Women',                    xpa:8,  items:'—' },
+    { lvl:5,  name:'Cake stall (Ardougne)',          xpa:16,  items:'—' },
+    { lvl:20, name:'Silk stall (Ardougne)',          xpa:24,  items:'—' },
+    { lvl:25, name:'Fruit stall (Hosidius)',         xpa:28,  items:'—' },
+    { lvl:38, name:'Master Farmers',                 xpa:43,  items:'—' },
+    { lvl:40, name:'Guards (Falador)',               xpa:46,  items:'Rogue equipment (optional)' },
+    { lvl:45, name:'Blackjacking (Pollnivneach)',    xpa:65, items:'Blackjack' },
+    { lvl:55, name:'Knights of Ardougne',            xpa:84, items:'Rogue equipment (optional)' },
+    { lvl:70, name:'Paladins (Ardougne)',            xpa:151, items:'Rogue equipment (optional)' },
+    { lvl:72, name:'Chest (Ardougne)',               xpa:280,  items:'—' },
+    { lvl:80, name:'Heroes',                         xpa:163, items:'Rogue equipment (optional)' },
+    { lvl:82, name:'Vyre nobles (Darkmeyer)',        xpa:306, items:'Vyre noble clothing' },
+    { lvl:71, name:'Pyramid Plunder (Sophanem)',     xpa:500, items:'Pharaoh\'s sceptre (optional)' },
+  ],
+};
+
+// ── Hiscores ──
+// index_lite CSV row order (0=Overall, 1=Attack, 2=Defence, 3=Strength, 4=Hitpoints, ...)
+const SKILL_INDEX = {
+  attack:1, defence:2, strength:3, hitpoints:4, ranged:5, prayer:6, magic:7,
+  cooking:8, woodcutting:9, fletching:10, fishing:11, firemaking:12, crafting:13,
+  smithing:14, mining:15, herblore:16, agility:17, thieving:18, slayer:19,
+  farming:20, runecraft:21, hunter:22, construction:23
+};
+
+let playerLevels = {};
+
+// Build proxied URLs — try multiple proxies and endpoints in order
+function buildAttempts(username) {
+  const enc = encodeURIComponent(username);
+  const seasonal = `https://secure.runescape.com/m=hiscore_oldschool_seasonal/index_lite.ws?player=${enc}`;
+  const regular  = `https://secure.runescape.com/m=hiscore_oldschool/index_lite.ws?player=${enc}`;
+
+  const proxies = [
+    u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+    u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+    u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+    u => `https://thingproxy.freeboard.io/fetch/${u}`,
+  ];
+
+  const attempts = [];
+  // Try seasonal first across all proxies, then regular
+  for (const endpoint of [seasonal, regular]) {
+    for (const proxy of proxies) {
+      attempts.push({ url: proxy(endpoint), label: endpoint.includes('seasonal') ? 'seasonal' : 'regular' });
+    }
+  }
+  return attempts;
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 24) throw new Error(`Only ${lines.length} lines — not enough data`);
+  const levels = {};
+  for (const [skill, idx] of Object.entries(SKILL_INDEX)) {
+    const parts = lines[idx]?.trim().split(',');
+    if (parts && parts[1] !== undefined) {
+      const lvl = parseInt(parts[1]);
+      if (!isNaN(lvl) && lvl > 0) levels[skill] = lvl;
+    }
+  }
+  if (Object.keys(levels).length === 0) throw new Error('Parsed 0 skill levels');
+  return levels;
+}
+
+async function lookupHiscores() {
+  const raw = document.getElementById('usernameInput').value.trim();
+  if (!raw) return;
+  const username = raw.replace(/ /g, '_');
+
+  const btn    = document.getElementById('lookupBtn');
+  const status = document.getElementById('lookupStatus');
+  const prog   = document.getElementById('lookupProgress');
+  const bar    = document.getElementById('lookupProgressBar');
+
+  btn.disabled = true;
+  status.className = 'lookup-status';
+  status.textContent = '';
+  prog.style.display = 'block';
+  bar.style.width = '';
+  bar.className = 'lookup-progress-bar indeterminate';
+
+  const attempts = buildAttempts(username);
+  let lastError = '';
+
+  for (let i = 0; i < attempts.length; i++) {
+    const { url, label } = attempts[i];
+    const pct = Math.round(10 + (i / attempts.length) * 80);
+    bar.className = 'lookup-progress-bar';
+    bar.style.width = pct + '%';
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      let res;
+      try { res = await fetch(url, { signal: controller.signal }); } finally { clearTimeout(timer); }
+      if (!res.ok) { lastError = `HTTP ${res.status}`; continue; }
+      const text = await res.text();
+      if (text.trim().startsWith('<')) { lastError = 'Proxy returned HTML'; continue; }
+      const levels = parseCSV(text);
+
+      // ── Success ──
+      playerLevels = levels;
+      updateSkillBadges();
+
+      let leaguePointsMsg = '';
+      try {
+        const points = await lookupLeaguePoints(username);
+        leaguePointsMsg = ` • ${formatLeaguePoints(points)} league points • T${tierForLeaguePoints(points)} selected`;
+      } catch (e) {
+        leaguePointsMsg = ' • League points unavailable';
+      }
+
+      bar.className = 'lookup-progress-bar done';
+      status.className = 'lookup-status ok';
+      status.textContent = `✓ "${raw}" loaded successfully${leaguePointsMsg}`;
+      document.getElementById('lookupInfo').style.display = 'block';
+
+      // Show compare button
+      document.getElementById('compareBtn').style.display = 'inline-block';
+      // Store p1 name for headers
+      window._p1Name = raw;
+      document.getElementById('compHead1').textContent = raw;
+      // Re-render comparison if p2 already loaded
+      if (window._p2Levels) renderComparison();
+
+      if (selectedSkill && playerLevels[selectedSkill]) {
+        document.getElementById('inputCurLevel').value = playerLevels[selectedSkill];
+        calculate();
+      }
+      btn.disabled = false;
+      return;
+    } catch(e) {
+      lastError = e.message || String(e);
+    }
+  }
+
+  // All failed
+  bar.className = 'lookup-progress-bar error done';
+  status.className = 'lookup-status err';
+  status.textContent = `✗ Could not load "${raw}". Please check the name and try again.`;
+  btn.disabled = false;
+}
+
+function updateSkillBadges() {
+  SKILLS.forEach(s => {
+    const btn = document.getElementById('skill-btn-' + s.id);
+    if (!btn) return;
+    let badge = btn.querySelector('.skill-lvl');
+    const lvl = playerLevels[s.id];
+    if (lvl) {
+      if (!badge) { badge = document.createElement('span'); badge.className = 'skill-lvl'; btn.appendChild(badge); }
+      badge.textContent = lvl;
+      badge.className = 'skill-lvl' + (lvl >= 99 ? ' maxed' : '');
+      btn.classList.toggle('maxed', lvl >= 99);
+    } else {
+      btn.classList.remove('maxed');
+      if (badge) badge.remove();
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('usernameInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') lookupHiscores();
+  });
+  document.getElementById('username2Input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') lookupHiscores2();
+  });
+});
+
+// ── Compare: toggle section ──
+function toggleCompare() {
+  const sec = document.getElementById('compareSection');
+  const btn = document.getElementById('compareBtn');
+  const open = sec.style.display !== 'block';
+  sec.style.display = open ? 'block' : 'none';
+  btn.classList.toggle('active', open);
+  if (open) document.getElementById('username2Input').focus();
+}
+
+// ── Compare: fetch player 2 ──
+async function lookupHiscores2() {
+  const raw = document.getElementById('username2Input').value.trim();
+  if (!raw) return;
+  const username = raw.replace(/ /g, '_');
+
+  const btn2   = document.getElementById('lookup2Btn');
+  const status = document.getElementById('lookupStatus2');
+  const prog   = document.getElementById('lookupProgress2');
+  const bar    = document.getElementById('lookupProgressBar2');
+
+  btn2.disabled = true;
+  status.className = 'lookup-status';
+  status.textContent = '';
+  prog.style.display = 'block';
+  bar.style.width = '';
+  bar.className = 'lookup-progress-bar indeterminate';
+
+  const attempts = buildAttempts(username);
+  let lastError = '';
+
+  for (let i = 0; i < attempts.length; i++) {
+    const { url } = attempts[i];
+    const pct = Math.round(10 + (i / attempts.length) * 80);
+    bar.className = 'lookup-progress-bar';
+    bar.style.width = pct + '%';
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      let res;
+      try { res = await fetch(url, { signal: controller.signal }); } finally { clearTimeout(timer); }
+      if (!res.ok) { lastError = `HTTP ${res.status}`; continue; }
+      const text = await res.text();
+      if (text.trim().startsWith('<')) { lastError = 'Proxy returned HTML'; continue; }
+      const levels = parseCSV(text);
+
+      window._p2Levels = levels;
+      window._p2Name   = raw;
+      document.getElementById('compHead2').textContent = raw;
+
+      bar.className = 'lookup-progress-bar done';
+      status.className = 'lookup-status ok';
+      status.textContent = `✓ "${raw}" loaded successfully`;
+
+      renderComparison();
+      btn2.disabled = false;
+      return;
+    } catch(e) { lastError = e.message || String(e); }
+  }
+
+  bar.className = 'lookup-progress-bar error done';
+  status.className = 'lookup-status err';
+  status.textContent = `✗ Could not load "${raw}". Please check the name and try again.`;
+  btn2.disabled = false;
+}
+
+// ── Compare: render table ──
+function renderComparison() {
+  const p1 = playerLevels;
+  const p2 = window._p2Levels;
+  if (!p1 || !p2) return;
+
+  const tbody = document.getElementById('compareBody');
+  tbody.innerHTML = '';
+
+  let p1Wins = 0, p2Wins = 0, ties = 0;
+  let p1Total = 0, p2Total = 0;
+
+  SKILLS.forEach(s => {
+    const l1 = p1[s.id] || 1;
+    const l2 = p2[s.id] || 1;
+    p1Total += l1;
+    p2Total += l2;
+    const diff = l1 - l2;
+
+    let c1 = 'tie', c2 = 'tie';
+    if (diff > 0)      { c1 = 'win'; c2 = 'lose'; p1Wins++; }
+    else if (diff < 0) { c1 = 'lose'; c2 = 'win'; p2Wins++; }
+    else               { ties++; }
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="skill-col"><img src="${s.icon}" alt="${s.name}"><span>${s.name}</span></td>
+      <td class="${c1}">${l1}</td>
+      <td class="${c2}">${l2}</td>
+      <td class="${diff > 0 ? 'win' : diff < 0 ? 'lose' : 'tie'}">${diff > 0 ? '+' + diff : diff === 0 ? '—' : diff}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Totals bar
+  const p1Name = window._p1Name || 'Player 1';
+  const p2Name = window._p2Name || 'Player 2';
+  const totalDiff = p1Total - p2Total;
+  const p1LeadsTotal = totalDiff > 0;
+  const p2LeadsTotal = totalDiff < 0;
+  const totalGap = Math.abs(totalDiff).toLocaleString();
+
+  const p1TotalClass = p1LeadsTotal ? ' leader' : '';
+  const p2TotalClass = p2LeadsTotal ? ' leader' : '';
+  const p1Delta = p1LeadsTotal ? `<span class="compare-delta">▲ +${totalGap}</span>` : '';
+  const p2Delta = p2LeadsTotal ? `<span class="compare-delta">▲ +${totalGap}</span>` : '';
+
+  document.getElementById('compHead1').style.color = p1LeadsTotal ? 'var(--green)' : 'var(--gold)';
+  document.getElementById('compHead2').style.color = p2LeadsTotal ? 'var(--green)' : '#f07e7e';
+
+  const winner = p1LeadsTotal
+    ? `<span style="color:var(--green)">${p1Name}</span> leads by ${totalGap}`
+    : p2LeadsTotal
+      ? `<span style="color:var(--green)">${p2Name}</span> leads by ${totalGap}`
+      : `<span style="color:var(--gold)">Tied</span>`;
+
+  document.getElementById('compareTotals').innerHTML = `
+    <div class="ct-block"><span class="ct-label">${p1Name} total</span><span class="ct-val p1${p1TotalClass}">${p1Total.toLocaleString()}</span>${p1Delta}</div>
+    <div class="ct-block"><span class="ct-label">${p2Name} total</span><span class="ct-val p2${p2TotalClass}">${p2Total.toLocaleString()}</span>${p2Delta}</div>
+    <div class="ct-block"><span class="ct-label">Skills won</span><span class="ct-val p1">${p1Wins}</span> <span style="color:var(--muted);font-size:0.8rem;">vs</span> <span class="ct-val p2">${p2Wins}</span></div>
+    <div class="ct-block"><span class="ct-label">Ties</span><span class="ct-val tie">${ties}</span></div>
+    <div class="ct-block"><span class="ct-label">Overall</span><span style="font-size:0.85rem;">${winner}</span></div>
+  `;
+
+  document.getElementById('compareResults').style.display = 'block';
+}
+
+
+
+let selectedTier = 1;
+let selectedSkill = null;
+let currentMult = 5;
+
+// ── Build Tier Grid ──
+function buildTierGrid() {
+  const grid = document.getElementById('tierGrid');
+  grid.innerHTML = '';
+  TIERS.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'tier-btn' + (t.tier === selectedTier ? ' active' : '');
+    btn.innerHTML = `<span class="tier-num">T${t.tier}</span><span class="tier-pts">${t.pts} pts</span><span class="tier-mult">${t.mult}×</span>`;
+    btn.onclick = () => { document.querySelectorAll('.tier-btn').forEach(b => b.classList.remove('auto-selected')); selectTier(t.tier); };
+    grid.appendChild(btn);
+  });
+}
+
+function selectTier(n) {
+  selectedTier = n;
+  const t = TIERS[n - 1];
+  currentMult = t.mult;
+  document.getElementById('multBadge').textContent = t.mult + '×';
+  document.getElementById('multTierName').textContent = t.name;
+  document.getElementById('multDesc').textContent = t.desc;
+  document.querySelectorAll('.tier-btn').forEach((b, i) => {
+    b.classList.toggle('active', i + 1 === n);
+  });
+  if (selectedSkill) calculate();
+}
+
+// ── Build Skill Grid ──
+function buildSkillGrid() {
+  const grid = document.getElementById('skillGrid');
+  grid.innerHTML = '';
+
+  SKILLS.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'skill-btn';
+    btn.id = 'skill-btn-' + s.id;
+    btn.innerHTML = `<img class="skill-icon" src="${s.icon}" alt="${s.name}" onerror="this.src='data:image/svg+xml,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'32\\' height=\\'32\\'><rect width=\\'32\\' height=\\'32\\' fill=\\' %23333\\'><\\/rect><\\/svg>\\'"><span class="skill-name">${s.name}</span>`;
+    btn.onclick = () => selectSkill(s.id);
+    grid.appendChild(btn);
+  });
+
+  if (playerLeaguePoints !== null) updateLeaguePointsCard(playerLeaguePoints);
+}
+
+function selectSkill(id) {
+  selectedSkill = id;
+  document.querySelectorAll('.skill-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('skill-btn-' + id).classList.add('active');
+
+  const skill = SKILLS.find(s => s.id === id);
+  document.getElementById('detailIcon').src = skill.icon;
+  document.getElementById('detailIcon').alt = skill.name;
+  document.getElementById('detailName').textContent = skill.name;
+
+  // Auto-fill from hiscores if available
+  if (playerLevels[id]) {
+    document.getElementById('inputCurLevel').value = playerLevels[id];
+  }
+
+  document.getElementById('skillDetail').classList.add('visible');
+  document.getElementById('noSkillPanel').style.display = 'none';
+
+  renderMethodsTable();
+}
+
+// ── Render methods table ──
+function renderMethodsTable() {
+  if (!selectedSkill) return;
+  const curLvl = Math.min(99, Math.max(1, parseInt(document.getElementById('inputCurLevel').value) || 1));
+  const tarLvl = Math.min(99, Math.max(curLvl + 1, parseInt(document.getElementById('inputTargLevel').value) || 99));
+
+  const xpNeeded = XP_TABLE[tarLvl] - XP_TABLE[curLvl];
+  document.getElementById('xpNeededDisplay').textContent = fmtNum(xpNeeded) + ' XP';
+
+  const methods = METHODS[selectedSkill];
+  const tbody = document.getElementById('methodsTableBody');
+  tbody.innerHTML = '';
+
+  // Sort by level required
+  const sorted = [...methods].sort((a, b) => a.lvl - b.lvl);
+
+  sorted.forEach(m => {
+    const locked = m.lvl > curLvl;
+
+    // Base values are stored once in METHODS.
+    // League values are always calculated from the currently selected relic tier.
+    const leagueXpAction = m.xpa * currentMult;
+    const amount = Math.ceil(xpNeeded / leagueXpAction);
+
+    const tr = document.createElement('tr');
+    if (locked) tr.classList.add('locked');
+
+    tr.innerHTML = `
+      <td class="lvl"><span class="method-lvl-badge">${m.lvl}</span></td>
+      <td>${m.name}</td>
+      <td class="num">${fmtNum(m.xpa)}</td>
+      <td class="num">${fmtNum(leagueXpAction)}</td>
+      <td class="items-col">${m.items}</td>
+      <td class="amount-col">${locked ? '—' : fmtNum(amount)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── Calculate (alias for backwards compat) ──
+function calculate() { renderMethodsTable(); }
+
+
+function fmtNum(n) {
+  if (n >= 1000000) return (n / 1000000).toFixed(2) + 'M';
+  if (n >= 1000) return Math.round(n / 1000) + 'K';
+  return Math.round(n).toString();
+}
+
+// ── Events ──
+document.getElementById('inputCurLevel').addEventListener('input', renderMethodsTable);
+document.getElementById('inputTargLevel').addEventListener('input', renderMethodsTable);
+
+// ── Init ──
+buildTierGrid();
+buildSkillGrid();
+selectTier(1);
+</script>
+</body>
+</html>
